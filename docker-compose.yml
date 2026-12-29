@@ -1,0 +1,38 @@
+# Application timesheet + sa base MySQL (projet Compose separe de gestion-projet)
+name: timesheet
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: timesheet-mysql
+    environment:
+      # Meme configuration que application.properties (root sans mot de passe).
+      # Le port 3306 n'est pas publie : base accessible seulement par l'application.
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: timesheet-devops-db
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-eclipse-temurin:21-jre}
+    image: timesheet-devops:1.0
+    container_name: timesheet-app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/timesheet-devops-db?serverTimezone=UTC
+      LOGGING_FILE_NAME: /tmp/timesheet-devops.log
+    ports:
+      - "8082:8082"
+
+volumes:
+  mysql-data:
